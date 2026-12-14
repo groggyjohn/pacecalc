@@ -125,7 +125,7 @@
     }
 
     .input-header {
-      display: flex;
+      display: inline-flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
@@ -136,9 +136,46 @@
       margin-bottom: 0;
     }
 
+    .stepper-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-step {
+      min-width: 48px;
+      height: 44px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.95rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+    }
+
+    .btn-step:hover:not(:disabled) {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn-step:active:not(:disabled) {
+      transform: scale(0.96);
+      background: var(--accent-soft);
+    }
+
+    .btn-step:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
     .number-box {
       width: 112px;
-      text-align: right;
+      text-align: center;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
     }
@@ -359,7 +396,7 @@
       margin-top: 16px;
       padding: 18px;
       border-radius: 12px;
-      background: var(--surface-2);
+      background: var(--accent-soft);
       border: 1px solid var(--border);
       display: flex;
       justify-content: space-between;
@@ -408,15 +445,20 @@
       <div class="input-control-group">
         <div class="input-header">
           <label for="speedInput">Input Value</label>
-          <input
-            id="speedInput"
-            type="number"
-            inputmode="decimal"
-            step="0.1"
-            min="0.1"
-            max="30.0"
-            value="10.0"
-          />
+          <div class="stepper-group">
+            <button id="decBtn" class="btn-step" type="button" aria-label="Decrease by 0.1">-0.1</button>
+            <input
+              id="speedInput"
+              class="number-box"
+              type="number"
+              inputmode="decimal"
+              step="0.1"
+              min="0.1"
+              max="30.0"
+              value="10.0"
+            />
+            <button id="incBtn" class="btn-step" type="button" aria-label="Increase by 0.1">+0.1</button>
+          </div>
         </div>
 
         <div class="slider-wrap">
@@ -526,6 +568,7 @@
     const KM_PER_MILE = 1.609344;
     const MIN_VALUE = 0.1;
     const MAX_VALUE = 30.0;
+    const STEP_VALUE = 0.1;
 
     const UNIT_LABELS = {
       kmh: 'kilometers per hour',
@@ -577,6 +620,18 @@
       const clamped = Math.min(MAX_VALUE, Math.max(MIN_VALUE, val || MIN_VALUE));
       const pct = ((clamped - MIN_VALUE) / (MAX_VALUE - MIN_VALUE)) * 100;
       speedSlider.style.background = `linear-gradient(to right, var(--accent) 0%, var(--accent) ${pct}%, var(--surface-2) ${pct}%, var(--surface-2) 100%)`;
+    }
+
+    function stepValue(delta) {
+      const current = parseFloat(speedInput.value);
+      const base = Number.isNaN(current) || current <= 0 ? MIN_VALUE : current;
+      const next = Math.min(
+        MAX_VALUE,
+        Math.max(MIN_VALUE, Math.round((base + delta) * 10) / 10)
+      );
+      speedInput.value = next.toFixed(1);
+      speedSlider.value = next.toFixed(1);
+      updateAll('step');
     }
 
     function toKmh(value, unit) {
@@ -657,6 +712,8 @@
       if (source === 'slider') {
         val = parseFloat(speedSlider.value);
         speedInput.value = val.toFixed(1);
+      } else if (source === 'step') {
+        val = parseFloat(speedInput.value);
       } else {
         val = clampInputValue(speedInput.value);
         if (val > 0) {
@@ -664,6 +721,8 @@
         }
       }
 
+      decBtn.disabled = val <= MIN_VALUE && val > 0;
+      incBtn.disabled = val >= MAX_VALUE;
       syncSliderFill(val);
 
       const fromUnit = fromUnitEl.value;
@@ -702,6 +761,8 @@
 
     speedInput.addEventListener('input', () => updateAll('input'));
     speedSlider.addEventListener('input', () => updateAll('slider'));
+    decBtn.addEventListener('click', () => stepValue(-STEP_VALUE));
+    incBtn.addEventListener('click', () => stepValue(STEP_VALUE));
     fromUnitEl.addEventListener('change', () => updateAll('input'));
     toUnitEl.addEventListener('change', () => updateAll('input'));
 
