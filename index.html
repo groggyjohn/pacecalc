@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#10b981" />
-  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Pace &amp; Finish Time Predictor</title>
   <link rel="manifest" href="./manifest.json" />
@@ -35,6 +35,7 @@
       color: var(--text);
       line-height: 1.5;
       padding: 20px 16px 48px;
+      touch-action: manipulation;
     }
 
     .app {
@@ -119,6 +120,83 @@
       font-weight: 700;
     }
 
+    .input-control-group {
+      margin-bottom: 16px;
+    }
+
+    .input-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .input-header label {
+      margin-bottom: 0;
+    }
+
+    .number-box {
+      width: 112px;
+      text-align: right;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .slider-wrap {
+      padding: 10px 0 4px;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      outline: none;
+      cursor: pointer;
+      touch-action: pan-y;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 3px solid #042f2e;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:active {
+      transform: scale(1.12);
+      background: var(--accent-hover);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 3px solid #042f2e;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+    }
+
+    .slider-scale {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
     .grid-3 {
       display: grid;
       grid-template-columns: 1fr auto 1fr;
@@ -164,7 +242,18 @@
     select:focus {
       border-color: var(--accent);
     }
+    /* Hide native number input spin buttons in Chrome, Safari, Edge, and Opera */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
 
+    /* Hide native number input spin buttons in Firefox */
+    input[type="number"] {
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
     .btn-swap {
       padding: 11px 13px;
       border-radius: 10px;
@@ -316,17 +405,37 @@
     <section class="card" aria-labelledby="paceHeading">
       <h2 id="paceHeading" class="card-title">Pace &amp; Speed Conversion</h2>
 
-      <div style="margin-bottom: 14px;">
-        <label for="speedInput">Input Value (Max 99.9)</label>
-        <input
-          id="speedInput"
-          type="number"
-          step="any"
-          min="0.01"
-          max="99.9"
-          value="10.0"
-        />
-        <p class="hint">Startup default is 10.0. Values above 99.9 are capped at 99.9.</p>
+      <div class="input-control-group">
+        <div class="input-header">
+          <label for="speedInput">Input Value</label>
+          <input
+            id="speedInput"
+            type="number"
+            inputmode="decimal"
+            step="0.1"
+            min="0.1"
+            max="30.0"
+            value="10.0"
+          />
+        </div>
+
+        <div class="slider-wrap">
+          <input
+            id="speedSlider"
+            type="range"
+            min="0.1"
+            max="30.0"
+            step="0.1"
+            value="10.0"
+            aria-label="Adjust input speed or pace value"
+          />
+          <div class="slider-scale" aria-hidden="true">
+            <span>0.1</span>
+            <span>10.0</span>
+            <span>20.0</span>
+            <span>30.0</span>
+          </div>
+        </div>
       </div>
 
       <div class="grid-3">
@@ -386,6 +495,7 @@
           <input
             id="bespokeDistance"
             type="number"
+            inputmode="decimal"
             step="any"
             min="0.01"
             value="15"
@@ -414,7 +524,8 @@
 
   <script>
     const KM_PER_MILE = 1.609344;
-    const MAX_VALUE = 99.9;
+    const MIN_VALUE = 0.1;
+    const MAX_VALUE = 30.0;
 
     const UNIT_LABELS = {
       kmh: 'kilometers per hour',
@@ -433,6 +544,7 @@
     };
 
     const speedInput = document.getElementById('speedInput');
+    const speedSlider = document.getElementById('speedSlider');
     const fromUnitEl = document.getElementById('fromUnit');
     const toUnitEl = document.getElementById('toUnit');
     const swapBtn = document.getElementById('swapBtn');
@@ -455,13 +567,18 @@
       const parsed = parseFloat(raw);
       if (Number.isNaN(parsed) || parsed <= 0) return 0;
       if (parsed > MAX_VALUE) {
-        speedInput.value = String(MAX_VALUE);
+        speedInput.value = MAX_VALUE.toFixed(1);
         return MAX_VALUE;
       }
       return parsed;
     }
 
-    // Normalize any speed/pace input into speed in km/h
+    function syncSliderFill(val) {
+      const clamped = Math.min(MAX_VALUE, Math.max(MIN_VALUE, val || MIN_VALUE));
+      const pct = ((clamped - MIN_VALUE) / (MAX_VALUE - MIN_VALUE)) * 100;
+      speedSlider.style.background = `linear-gradient(to right, var(--accent) 0%, var(--accent) ${pct}%, var(--surface-2) ${pct}%, var(--surface-2) 100%)`;
+    }
+
     function toKmh(value, unit) {
       if (value <= 0) return 0;
       switch (unit) {
@@ -535,15 +652,27 @@
       return PRESET_KM[preset] || 0;
     }
 
-    function updateAll() {
-      const val = clampInputValue(speedInput.value);
+    function updateAll(source = 'input') {
+      let val;
+      if (source === 'slider') {
+        val = parseFloat(speedSlider.value);
+        speedInput.value = val.toFixed(1);
+      } else {
+        val = clampInputValue(speedInput.value);
+        if (val > 0) {
+          speedSlider.value = String(Math.min(MAX_VALUE, Math.max(MIN_VALUE, val)));
+        }
+      }
+
+      syncSliderFill(val);
+
       const fromUnit = fromUnitEl.value;
       const toUnit = toUnitEl.value;
       const speedKmh = toKmh(val, fromUnit);
 
       if (speedKmh <= 0) {
         convertedMainEl.textContent = '—';
-        convertedAltEl.textContent = 'Enter a positive number up to 99.9';
+        convertedAltEl.textContent = 'Enter a positive number up to 30.0';
         breakdownEl.innerHTML = '';
         finishTimeEl.textContent = '00:00:00';
         finishMetaEl.textContent = 'Invalid speed';
@@ -571,20 +700,21 @@
       finishMetaEl.textContent = `${distKm.toFixed(2)} km (${(distKm / KM_PER_MILE).toFixed(2)} mi) @ ${speedKmh.toFixed(2)} km/h`;
     }
 
-    speedInput.addEventListener('input', updateAll);
-    fromUnitEl.addEventListener('change', updateAll);
-    toUnitEl.addEventListener('change', updateAll);
+    speedInput.addEventListener('input', () => updateAll('input'));
+    speedSlider.addEventListener('input', () => updateAll('slider'));
+    fromUnitEl.addEventListener('change', () => updateAll('input'));
+    toUnitEl.addEventListener('change', () => updateAll('input'));
 
     swapBtn.addEventListener('click', () => {
       const temp = fromUnitEl.value;
       fromUnitEl.value = toUnitEl.value;
       toUnitEl.value = temp;
-      updateAll();
+      updateAll('input');
     });
 
-    distancePresetEl.addEventListener('change', updateAll);
-    bespokeDistanceEl.addEventListener('input', updateAll);
-    bespokeUnitEl.addEventListener('change', updateAll);
+    distancePresetEl.addEventListener('change', () => updateAll('input'));
+    bespokeDistanceEl.addEventListener('input', () => updateAll('input'));
+    bespokeUnitEl.addEventListener('change', () => updateAll('input'));
 
     function syncNetworkStatus() {
       const online = navigator.onLine;
@@ -623,7 +753,7 @@
       });
     }
 
-    updateAll();
+    updateAll('input');
   </script>
 </body>
 </html>
