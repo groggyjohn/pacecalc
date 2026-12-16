@@ -1,820 +1,201 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#10b981" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Pace &amp; Finish Time Predictor</title>
-  <link rel="manifest" href="./manifest.json" />
-  <style>
-    :root {
-      --bg: #090d16;
-      --surface: #111827;
-      --surface-2: #182235;
-      --border: rgba(148, 163, 184, 0.16);
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #10b981;
-      --accent-hover: #059669;
-      --accent-soft: rgba(16, 185, 129, 0.14);
-      --warning: #fbbf24;
-      --radius: 16px;
-    }
-
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      margin: 0;
-      min-height: 100dvh;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background: radial-gradient(circle at top, #132238 0%, var(--bg) 55%);
-      color: var(--text);
-      line-height: 1.5;
-      padding: 20px 16px 48px;
-      touch-action: manipulation;
-    }
-
-    .app {
-      max-width: 680px;
-      margin: 0 auto;
-      display: grid;
-      gap: 18px;
-    }
-
-    header {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    h1 {
-      margin: 0;
-      font-size: 1.5rem;
-      letter-spacing: -0.02em;
-    }
-
-    .subtitle {
-      margin: 4px 0 0;
-      color: var(--muted);
-      font-size: 0.92rem;
-    }
-
-    .status-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      padding: 6px 10px;
-      border-radius: 999px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--muted);
-    }
-
-    .pill.offline {
-      color: var(--warning);
-      border-color: rgba(251, 191, 36, 0.35);
-      background: rgba(251, 191, 36, 0.1);
-    }
-
-    .btn-install {
-      border: none;
-      border-radius: 999px;
-      padding: 7px 14px;
-      font-size: 0.82rem;
-      font-weight: 600;
-      color: #042f2e;
-      background: var(--accent);
-      cursor: pointer;
-    }
-
-    .btn-install:hover {
-      background: var(--accent-hover);
-    }
-
-    .card {
-      background: rgba(17, 24, 39, 0.9);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
-    }
-
-    .card-title {
-      margin: 0 0 14px;
-      font-size: 1.08rem;
-      font-weight: 700;
-    }
-
-    .input-control-group {
-      margin-bottom: 16px;
-    }
-
-    .input-header {
-      display: inline-flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 8px;
-    }
-
-    .input-header label {
-      margin-bottom: 0;
-    }
-
-    .stepper-group {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .btn-step {
-      min-width: 48px;
-      height: 44px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
-      font-size: 0.95rem;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      cursor: pointer;
-      user-select: none;
-      -webkit-tap-highlight-color: transparent;
-      transition: background-color 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
-    }
-
-    .btn-step:hover:not(:disabled) {
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-
-    .btn-step:active:not(:disabled) {
-      transform: scale(0.96);
-      background: var(--accent-soft);
-    }
-
-    .btn-step:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
-
-    .number-box {
-      width: 112px;
-      text-align: center;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .slider-wrap {
-      padding: 10px 0 4px;
-    }
-
-    input[type="range"] {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 100%;
-      height: 10px;
-      border-radius: 999px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      outline: none;
-      cursor: pointer;
-      touch-action: pan-y;
-    }
-
-    input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      background: var(--accent);
-      border: 3px solid #042f2e;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
-      cursor: pointer;
-      transition: transform 0.1s ease, background-color 0.15s ease;
-    }
-
-    input[type="range"]::-webkit-slider-thumb:active {
-      transform: scale(1.12);
-      background: var(--accent-hover);
-    }
-
-    input[type="range"]::-moz-range-thumb {
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      background: var(--accent);
-      border: 3px solid #042f2e;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
-      cursor: pointer;
-    }
-
-    .slider-scale {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.74rem;
-      color: var(--muted);
-      margin-top: 6px;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .grid-3 {
-      display: grid;
-      grid-template-columns: 1fr auto 1fr;
-      gap: 10px;
-      align-items: end;
-    }
-
-    @media (max-width: 540px) {
-      .grid-3 {
-        grid-template-columns: 1fr;
-      }
-
-      .swap-wrap {
-        justify-self: stretch;
-      }
-
-      .btn-swap {
-        width: 100%;
-      }
-    }
-
-    label {
-      display: block;
-      font-size: 0.82rem;
-      color: var(--muted);
-      margin-bottom: 6px;
-      font-weight: 500;
-    }
-
-    input[type="number"],
-    select {
-      width: 100%;
-      padding: 11px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
-      font-size: 1rem;
-      outline: none;
-    }
-
-    input[type="number"]:focus,
-    select:focus {
-      border-color: var(--accent);
-    }
-    /* Hide native number input spin buttons in Chrome, Safari, Edge, and Opera */
-    input[type="number"]::-webkit-inner-spin-button,
-    input[type="number"]::-webkit-outer-spin-button {
-      -webkit-appearance: none;
-      margin: 0;
-    }
-
-    /* Hide native number input spin buttons in Firefox */
-    input[type="number"] {
-      -moz-appearance: textfield;
-      appearance: textfield;
-    }
-    .btn-swap {
-      padding: 11px 13px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
-      font-size: 0.95rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .btn-swap:hover {
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-
-    .hint {
-      margin: 6px 0 0;
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
-
-    .result-box {
-      margin-top: 16px;
-      padding: 16px;
-      border-radius: 12px;
-      background: var(--accent-soft);
-      border: 1px solid rgba(16, 185, 129, 0.3);
-    }
-
-    .result-label {
-      font-size: 0.8rem;
-      color: #6ee7b7;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      font-weight: 600;
-    }
-
-    .result-value {
-      margin-top: 4px;
-      font-size: 1.75rem;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .result-sub {
-      margin-top: 2px;
-      font-size: 0.9rem;
-      color: var(--muted);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .breakdown {
-      margin-top: 14px;
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-    }
-
-    @media (max-width: 460px) {
-      .breakdown {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .mini-stat {
-      padding: 10px 12px;
-      border-radius: 10px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.85rem;
-    }
-
-    .mini-stat span:first-child {
-      color: var(--muted);
-    }
-
-    .mini-stat span:last-child {
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .bespoke-box {
-      margin-top: 12px;
-      padding: 14px;
-      border-radius: 12px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    .bespoke-box[hidden] {
-      display: none;
-    }
-
-    .finish-box {
-      margin-top: 16px;
-      padding: 18px;
-      border-radius: 12px;
-      background: var(--accent-soft);
-      border: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .finish-time {
-      font-size: 2rem;
-      font-weight: 800;
-      letter-spacing: 0.03em;
-      color: #34d399;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .finish-meta {
-      text-align: right;
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
-
-    @media (max-width: 480px) {
-      .finish-meta {
-        text-align: left;
-      }
-    }
-  </style>
+<meta charset="utf-8">
+<title>Pace & Speed</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1320">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+:root{--bg:#eef1f6;--surface:#fff;--ink:#0e1320;--mute:#5b6479;--line:#d5dae6;--acc:#2b5bff;--on-acc:#fff;--hi:#ffd23f;--on-hi:#0e1320;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1320;--surface:#171e30;--ink:#f2f4fa;--mute:#98a2bb;--line:#2a3350;--acc:#6f93ff;--on-acc:#0e1320;color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{max-width:520px;margin:0 auto;padding:16px 16px 40px}
+h1{font-size:20px;margin:4px 0 14px;font-weight:800;letter-spacing:-.01em}
+.tabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:2px solid var(--line);margin-bottom:18px}
+.tabs button{background:none;border:0;color:var(--mute);font:inherit;font-weight:700;padding:12px 4px;border-bottom:4px solid transparent;margin-bottom:-2px;cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--acc)}
+section[hidden]{display:none}
+label,.lbl{display:block;font-size:13px;color:var(--mute);margin:16px 0 6px}
+select,input{font:inherit;color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:end}
+.swap{min-height:44px;width:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font-size:18px;cursor:pointer}
+.entry{background:var(--surface);border:1.5px solid var(--line);border-radius:18px;padding:14px 14px 16px;margin-top:16px}
+.entry .unit{font-size:14px;color:var(--mute);font-weight:600}
+.big{display:grid;grid-template-columns:56px 1fr 56px;gap:8px;align-items:center;margin:6px 0 10px}
+.big button{height:56px;border-radius:14px;border:0;background:var(--acc);color:var(--on-acc);font-size:30px;font-weight:700;cursor:pointer;touch-action:manipulation;user-select:none}
+.big button:active{transform:scale(.95)}
+.big input{border:0;background:none;text-align:center;font-size:clamp(44px,15vw,68px);font-weight:800;letter-spacing:-.03em;padding:0;min-height:64px}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--acc);min-height:36px}
+.result{background:var(--hi);color:var(--on-hi);border-radius:18px;padding:16px 18px;margin-top:14px}
+.result .unit{font-size:14px;font-weight:600;opacity:.75}
+.result .val{font-size:clamp(40px,13vw,58px);font-weight:800;letter-spacing:-.03em;line-height:1.1}
+.result+.result{background:var(--ink);color:var(--bg)}
+.result .val.sm{font-size:clamp(32px,10vw,44px)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:40px;padding:0 14px;border-radius:20px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.custom{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.custom[hidden]{display:none}
+.time{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.time input{text-align:center;font-size:28px;font-weight:800;min-height:60px}
+.col{display:grid;gap:6px}
+.step{min-height:48px;border-radius:12px;border:0;background:var(--acc);color:var(--on-acc);font-size:26px;font-weight:700;cursor:pointer;touch-action:manipulation;user-select:none}
+.step:active{transform:scale(.95)}
+.sub{font-size:16px;font-weight:600;opacity:.8;margin-top:2px}
+table{width:100%;border-collapse:collapse;margin-top:6px;font-size:15px}
+th{font-size:12px;color:var(--mute);font-weight:600;text-align:right;padding:6px 6px}
+td{padding:9px 6px;text-align:right;border-top:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+tr.base td{font-weight:800;background:var(--surface)}
+.wrap{overflow-x:auto}
+.note{font-size:13px;color:var(--mute);margin-top:18px}
+</style>
 </head>
 <body>
-  <main class="app">
-    <header>
-      <div>
-        <h1>Pace &amp; Finish Predictor</h1>
-        <p class="subtitle">Speed/pace converter and race finish estimator</p>
-      </div>
-      <div class="status-row">
-        <span id="netStatus" class="pill">Online</span>
-        <button id="installBtn" class="btn-install" type="button" hidden>Install App</button>
-      </div>
-    </header>
+<main>
+<h1>Pace &amp; Speed</h1>
+<div class="tabs" role="tablist">
+<button role="tab" id="t1" aria-selected="true" aria-controls="p1">Convert &amp; race time</button>
+<button role="tab" id="t2" aria-selected="false" aria-controls="p2">Target time</button>
+</div>
 
-    <section class="card" aria-labelledby="paceHeading">
-      <h2 id="paceHeading" class="card-title">Pace &amp; Speed Conversion</h2>
+<section id="p1" role="tabpanel" aria-labelledby="t1">
+<div class="row">
+<div><label for="from" style="margin-top:0">Convert from</label><select id="from"></select></div>
+<button class="swap" id="swap" aria-label="Swap units">⇄</button>
+<div><label for="to" style="margin-top:0">to</label><select id="to"></select></div>
+</div>
+<div class="entry">
+<div class="unit" id="fromUnit"></div>
+<div class="big"><button id="dec" aria-label="Decrease">−</button><input id="val" aria-label="Value" autocomplete="off"><button id="inc" aria-label="Increase">+</button></div>
+<input type="range" id="slider" min="0" max="30" step="0.1" aria-label="Speed slider, 0 to 30 km/h">
+</div>
+<div class="result"><div class="unit" id="toUnit"></div><div class="val" id="conv"></div></div>
+<div class="lbl">Race distance</div>
+<div id="d1"></div>
+<div class="result"><div class="unit" id="finLbl">Finish time</div><div class="val" id="fin"></div></div>
+</section>
 
-      <div class="input-control-group">
-        <div class="input-header">
-          <label for="speedInput">Input Value</label>
-          <div class="stepper-group">
-            <button id="decBtn" class="btn-step" type="button" aria-label="Decrease by 0.1">-0.1</button>
-            <input
-              id="speedInput"
-              class="number-box"
-              type="number"
-              inputmode="decimal"
-              step="0.1"
-              min="0.1"
-              max="30.0"
-              value="10.0"
-            />
-            <button id="incBtn" class="btn-step" type="button" aria-label="Increase by 0.1">+0.1</button>
-          </div>
-        </div>
+<section id="p2" role="tabpanel" aria-labelledby="t2" hidden>
+<div class="lbl" style="margin-top:0">Race distance</div>
+<div id="d2"></div>
+<div class="lbl">Finish time (hours, minutes, seconds)</div>
+<div class="time">
+<div class="col"><button class="step" data-u="3600" data-d="1" aria-label="Add hour">+</button><input id="h" type="number" inputmode="numeric" min="0" max="99" aria-label="Hours" placeholder="hh"><button class="step" data-u="3600" data-d="-1" aria-label="Subtract hour">−</button></div>
+<div class="col"><button class="step" data-u="60" data-d="1" aria-label="Add minute">+</button><input id="m" type="number" inputmode="numeric" min="0" max="59" aria-label="Minutes" placeholder="mm"><button class="step" data-u="60" data-d="-1" aria-label="Subtract minute">−</button></div>
+<div class="col"><button class="step" data-u="1" data-d="1" aria-label="Add second">+</button><input id="s" type="number" inputmode="numeric" min="0" max="59" aria-label="Seconds" placeholder="ss"><button class="step" data-u="1" data-d="-1" aria-label="Subtract second">−</button></div>
+</div>
+<div class="result"><div class="unit">Required pace, min/km</div><div class="val" id="pk"></div><div class="sub" id="sk"></div></div>
+<div class="result"><div class="unit">Required pace, min/mile</div><div class="val" id="pm"></div><div class="sub" id="sm"></div></div>
+<div class="lbl">Finish time ±5%</div>
+<div class="wrap"><table><thead><tr><th>Change</th><th>Finish</th><th>min/km</th><th>min/mile</th></tr></thead><tbody id="tb"></tbody></table></div>
+</section>
+<p class="note">Speeds above 30 km/h are not supported. Works offline once installed.</p>
+</main>
+<script>
+const K=1.609344, MAXV=30, $=id=>document.getElementById(id);
+const U={
+ kmh:{n:'kilometres per hour',u:'km/h',p:0,to:s=>s,from:v=>v},
+ mpm:{n:'metres per minute',u:'m/min',p:0,to:s=>s*1000/60,from:v=>v*.06},
+ mph:{n:'miles per hour',u:'mph',p:0,to:s=>s/K,from:v=>v*K},
+ minmi:{n:'minutes per mile',u:'min/mile',p:1,to:s=>3600*K/s,from:v=>3600*K/v},
+ minkm:{n:'minutes per kilometre',u:'min/km',p:1,to:s=>3600/s,from:v=>3600/v}};
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const pad=n=>String(n).padStart(2,'0');
+function fmtPace(sec){const t=Math.round(sec*10),m=Math.floor(t/600),s=(t%600)/10;return m+':'+(s<10?'0':'')+s.toFixed(1)}
+function fmtHMS(sec){sec=Math.round(sec);return Math.floor(sec/3600)+':'+pad(Math.floor(sec/60)%60)+':'+pad(sec%60)}
+const minPace=k=>Math.ceil(U[k].to(MAXV)-1e-9), maxPace=3600;
+const DIST=[['5 km',5],['10 km',10],['5 mile',5*K],['10 mile',10*K],['Half marathon',21.0975],['Marathon',42.195]];
 
-        <div class="slider-wrap">
-          <input
-            id="speedSlider"
-            type="range"
-            min="0.1"
-            max="30.0"
-            step="0.1"
-            value="10.0"
-            aria-label="Adjust input speed or pace value"
-          />
-          <div class="slider-scale" aria-hidden="true">
-            <span>0.1</span>
-            <span>10.0</span>
-            <span>20.0</span>
-            <span>30.0</span>
-          </div>
-        </div>
-      </div>
+function picker(el,cb){
+ let km=5,custom=false;
+ el.innerHTML='<div class="chips"></div><div class="custom" hidden><select aria-label="Custom distance unit"><option value="km">Kilometres</option><option value="mi">Miles</option></select><input type="number" inputmode="decimal" step="any" min="0" value="5" aria-label="Custom distance"></div>';
+ const chips=el.firstChild,box=el.lastChild,sel=box.children[0],inp=box.children[1];
+ const names=DIST.map(d=>d[0]).concat('Custom');
+ names.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',i===0);b.onclick=()=>{
+  [...chips.children].forEach(c=>c.setAttribute('aria-pressed',c===b));custom=i===DIST.length;box.hidden=!custom;km=custom?read():DIST[i][1];cb()};chips.append(b)});
+ const read=()=>{const v=parseFloat(inp.value);return (v>0?v:0)*(sel.value==='mi'?K:1)};
+ sel.onchange=inp.oninput=()=>{km=read();cb()};
+ return{km:()=>km};
+}
 
-      <div class="grid-3">
-        <div>
-          <label for="fromUnit">From</label>
-          <select id="fromUnit">
-            <option value="kmh" selected>kilometers per hour</option>
-            <option value="min_per_mile">minutes per mile</option>
-            <option value="mph">miles per hour</option>
-            <option value="min_per_km">minutes per kilometer</option>
-          </select>
-        </div>
+/* Feature 1 */
+const st={from:'kmh',to:'minmi',s:10};
+Object.keys(U).sort((a,b)=>['kmh','mpm','minmi','mph','minkm'].indexOf(a)-['kmh','mpm','minmi','mph','minkm'].indexOf(b)).forEach(k=>{
+ for(const id of['from','to']){const o=new Option(U[k].n,k);$(id).add(o)}});
+$('from').value=st.from;$('to').value=st.to;
+const d1=picker($('d1'),()=>render());
+function fromVal(){return U[st.from].to(st.s)}
+function setFromVal(v){
+ const k=st.from;
+ if(U[k].p){v=clamp(Math.round(v),minPace(k),maxPace)}else v=clamp(v,0.1,U[k].to(MAXV));
+ st.s=clamp(U[k].from(v),0.1,MAXV);
+}
+function parsePace(t){const m=t.trim().match(/^(\d+)(?::(\d{1,2}(?:\.\d*)?))?$/);if(!m)return NaN;return +m[1]*60+(m[2]?+m[2]:0)}
+function render(skipInput){
+ const k=st.from,f=U[k];
+ $('fromUnit').textContent=f.n;$('toUnit').textContent=U[st.to].n;
+ if(!skipInput)$('val').value=f.p?fmtPace(fromVal()):fromVal().toFixed(1);
+ $('val').inputMode=f.p?'text':'decimal';
+ $('slider').value=st.s;
+ const cv=U[st.to].to(st.s);
+ $('conv').innerHTML=(U[st.to].p?fmtPace(cv):cv.toFixed(1))+' <span class="unit">'+U[st.to].u+'</span>';
+ const km=d1.km();
+ $('fin').textContent=km>0?fmtHMS(km/st.s*3600):'–';
+}
+$('val').onchange=()=>{const t=$('val').value,v=U[st.from].p?parsePace(t):parseFloat(t);if(!isNaN(v))setFromVal(v);render()};
+$('val').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
+function nudge(dir){const k=st.from;setFromVal(U[k].p?Math.round(fromVal())+dir:+(fromVal()+dir*.1).toFixed(1));render()}
+// + always increases the displayed value
+function hold(btn,go){let t,i;
+ btn.onpointerdown=e=>{e.preventDefault();go();t=setTimeout(()=>{i=setInterval(go,70)},400)};
+ for(const ev of['pointerup','pointerleave','pointercancel'])btn.addEventListener(ev,()=>{clearTimeout(t);clearInterval(i)})}
+hold($('inc'),()=>nudge(1));hold($('dec'),()=>nudge(-1));
+$('slider').oninput=e=>{const k=st.from;let s=Math.max(.1,+e.target.value);
+ if(U[k].p){setFromVal(U[k].to(s))}else st.s=s;render()};
+function unitChange(changed){
+ const a=$('from'),b=$('to');
+ if(a.value===b.value){(changed==='from'?b:a).value=changed==='from'?st.from:st.to}
+ st.from=a.value;st.to=b.value;setFromVal(fromVal());render()}
+$('from').onchange=()=>unitChange('from');$('to').onchange=()=>unitChange('to');
+$('swap').onclick=()=>{[st.from,st.to]=[st.to,st.from];$('from').value=st.from;$('to').value=st.to;setFromVal(fromVal());render()};
 
-        <div class="swap-wrap">
-          <button id="swapBtn" class="btn-swap" type="button" title="Swap units">⇄</button>
-        </div>
+/* Feature 2 */
+const d2=picker($('d2'),()=>calc());
+$('h').value=0;$('m').value=25;$('s').value=0;
+function calc(){
+ const g=id=>Math.max(0,parseInt($(id).value)||0),t=g('h')*3600+g('m')*60+g('s'),km=d2.km();
+ const ok=t>0&&km>0;
+ $('pk').innerHTML=ok?fmtPace(t/km)+' <span class="unit">min/km</span>':'–';
+ $('pm').innerHTML=ok?fmtPace(t/(km/K))+' <span class="unit">min/mile</span>':'–';
+ $('sk').textContent=ok?(km/t*3600).toFixed(1)+' km/h':'';
+ $('sm').textContent=ok?(km/K/t*3600).toFixed(1)+' mph':'';
+ let h='';
+ if(ok)for(let p=-5;p<=5;p++){const x=t*(1+p/100);
+  h+=`<tr${p?'':' class="base"'}><td>${p>0?'+':''}${p}%</td><td>${fmtHMS(x)}</td><td>${fmtPace(x/km)}</td><td>${fmtPace(x/(km/K))}</td></tr>`}
+ $('tb').innerHTML=h;
+}
+for(const id of['h','m','s'])$(id).oninput=calc;
+function stepTime(unit,dir){
+ const g=id=>Math.max(0,parseInt($(id).value)||0);
+ const t=clamp(g('h')*3600+g('m')*60+g('s')+dir*unit,0,99*3600+3599);
+ $('h').value=Math.floor(t/3600);$('m').value=Math.floor(t/60)%60;$('s').value=t%60;calc()}
+document.querySelectorAll('.step').forEach(b=>hold(b,()=>stepTime(+b.dataset.u,+b.dataset.d)));
 
-        <div>
-          <label for="toUnit">To</label>
-          <select id="toUnit">
-            <option value="kmh">kilometers per hour</option>
-            <option value="min_per_mile" selected>minutes per mile</option>
-            <option value="mph">miles per hour</option>
-            <option value="min_per_km">minutes per kilometer</option>
-          </select>
-        </div>
-      </div>
+/* Tabs */
+const tabs=[['t1','p1'],['t2','p2']];
+for(const[t,p]of tabs)$(t).onclick=()=>{for(const[a,b]of tabs){$(a).setAttribute('aria-selected',a===t);$(b).hidden=b!==p}};
 
-      <div class="result-box">
-        <div class="result-label">Converted Value</div>
-        <div id="convertedMain" class="result-value">—</div>
-        <div id="convertedAlt" class="result-sub"></div>
-      </div>
-
-      <div id="allUnitsBreakdown" class="breakdown"></div>
-    </section>
-
-    <section class="card" aria-labelledby="finishHeading">
-      <h2 id="finishHeading" class="card-title">Finish Time Prediction</h2>
-
-      <div>
-        <label for="distancePreset">Race Distance</label>
-        <select id="distancePreset">
-          <option value="5km" selected>5Km</option>
-          <option value="10km">10Km</option>
-          <option value="5mi">5 Mile</option>
-          <option value="10mi">10 Mile</option>
-          <option value="half">half marathon</option>
-          <option value="marathon">marathon</option>
-          <option value="bespoke">bespoke</option>
-        </select>
-      </div>
-
-      <div id="bespokeControls" class="bespoke-box" hidden>
-        <div>
-          <label for="bespokeDistance">Distance</label>
-          <input
-            id="bespokeDistance"
-            type="number"
-            inputmode="decimal"
-            step="any"
-            min="0.01"
-            value="15"
-          />
-        </div>
-        <div>
-          <label for="bespokeUnit">Units</label>
-          <select id="bespokeUnit">
-            <option value="km" selected>Km</option>
-            <option value="mi">miles</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="finish-box">
-        <div>
-          <div style="font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em;">
-            Predicted Finish Time
-          </div>
-          <div id="finishTime" class="finish-time">00:30:00</div>
-        </div>
-        <div id="finishMeta" class="finish-meta"></div>
-      </div>
-    </section>
-  </main>
-
-  <script>
-    const KM_PER_MILE = 1.609344;
-    const MIN_VALUE = 0.1;
-    const MAX_VALUE = 30.0;
-    const STEP_VALUE = 0.1;
-
-    const UNIT_LABELS = {
-      kmh: 'kilometers per hour',
-      min_per_mile: 'minutes per mile',
-      mph: 'miles per hour',
-      min_per_km: 'minutes per kilometer'
-    };
-
-    const PRESET_KM = {
-      '5km': 5,
-      '10km': 10,
-      '5mi': 5 * KM_PER_MILE,
-      '10mi': 10 * KM_PER_MILE,
-      'half': 21.0975,
-      'marathon': 42.195
-    };
-
-    const speedInput = document.getElementById('speedInput');
-    const speedSlider = document.getElementById('speedSlider');
-    const fromUnitEl = document.getElementById('fromUnit');
-    const toUnitEl = document.getElementById('toUnit');
-    const swapBtn = document.getElementById('swapBtn');
-    const convertedMainEl = document.getElementById('convertedMain');
-    const convertedAltEl = document.getElementById('convertedAlt');
-    const breakdownEl = document.getElementById('allUnitsBreakdown');
-
-    const distancePresetEl = document.getElementById('distancePreset');
-    const bespokeControlsEl = document.getElementById('bespokeControls');
-    const bespokeDistanceEl = document.getElementById('bespokeDistance');
-    const bespokeUnitEl = document.getElementById('bespokeUnit');
-    const finishTimeEl = document.getElementById('finishTime');
-    const finishMetaEl = document.getElementById('finishMeta');
-
-    const netStatusEl = document.getElementById('netStatus');
-    const installBtn = document.getElementById('installBtn');
-    let deferredInstallPrompt = null;
-
-    function clampInputValue(raw) {
-      const parsed = parseFloat(raw);
-      if (Number.isNaN(parsed) || parsed <= 0) return 0;
-      if (parsed > MAX_VALUE) {
-        speedInput.value = MAX_VALUE.toFixed(1);
-        return MAX_VALUE;
-      }
-      return parsed;
-    }
-
-    function syncSliderFill(val) {
-      const clamped = Math.min(MAX_VALUE, Math.max(MIN_VALUE, val || MIN_VALUE));
-      const pct = ((clamped - MIN_VALUE) / (MAX_VALUE - MIN_VALUE)) * 100;
-      speedSlider.style.background = `linear-gradient(to right, var(--accent) 0%, var(--accent) ${pct}%, var(--surface-2) ${pct}%, var(--surface-2) 100%)`;
-    }
-
-    function stepValue(delta) {
-      const current = parseFloat(speedInput.value);
-      const base = Number.isNaN(current) || current <= 0 ? MIN_VALUE : current;
-      const next = Math.min(
-        MAX_VALUE,
-        Math.max(MIN_VALUE, Math.round((base + delta) * 10) / 10)
-      );
-      speedInput.value = next.toFixed(1);
-      speedSlider.value = next.toFixed(1);
-      updateAll('step');
-    }
-
-    function toKmh(value, unit) {
-      if (value <= 0) return 0;
-      switch (unit) {
-        case 'kmh':
-          return value;
-        case 'mph':
-          return value * KM_PER_MILE;
-        case 'min_per_km':
-          return 60 / value;
-        case 'min_per_mile':
-          return (60 * KM_PER_MILE) / value;
-        default:
-          return 0;
-      }
-    }
-
-    function fromKmh(kmh, unit) {
-      if (kmh <= 0) return 0;
-      switch (unit) {
-        case 'kmh':
-          return kmh;
-        case 'mph':
-          return kmh / KM_PER_MILE;
-        case 'min_per_km':
-          return 60 / kmh;
-        case 'min_per_mile':
-          return (60 * KM_PER_MILE) / kmh;
-        default:
-          return 0;
-      }
-    }
-
-    function formatPaceMinSec(minutesPerUnit) {
-      if (!Number.isFinite(minutesPerUnit) || minutesPerUnit <= 0) return '—';
-      const totalSeconds = Math.round(minutesPerUnit * 60);
-      const mins = Math.floor(totalSeconds / 60);
-      const secs = totalSeconds % 60;
-      return `${mins}:${String(secs).padStart(2, '0')}`;
-    }
-
-    function formatValue(val, unit) {
-      if (!Number.isFinite(val) || val <= 0) return '—';
-      if (unit === 'min_per_km' || unit === 'min_per_mile') {
-        const suffix = unit === 'min_per_km' ? 'min/km' : 'min/mi';
-        return `${val.toFixed(2)} ${suffix} (${formatPaceMinSec(val)} ${suffix})`;
-      }
-      const suffix = unit === 'kmh' ? 'km/h' : 'mph';
-      return `${val.toFixed(2)} ${suffix}`;
-    }
-
-    function formatHHMMSS(totalHours) {
-      if (!Number.isFinite(totalHours) || totalHours <= 0) return '00:00:00';
-      const totalSeconds = Math.round(totalHours * 3600);
-      const hours = Math.floor(totalSeconds / 3600);
-      const minutes = Math.floor((totalSeconds % 3600) / 60);
-      const seconds = totalSeconds % 60;
-      return [
-        String(hours).padStart(2, '0'),
-        String(minutes).padStart(2, '0'),
-        String(seconds).padStart(2, '0')
-      ].join(':');
-    }
-
-    function getSelectedDistanceKm() {
-      const preset = distancePresetEl.value;
-      if (preset === 'bespoke') {
-        const d = parseFloat(bespokeDistanceEl.value);
-        if (Number.isNaN(d) || d <= 0) return 0;
-        return bespokeUnitEl.value === 'mi' ? d * KM_PER_MILE : d;
-      }
-      return PRESET_KM[preset] || 0;
-    }
-
-    function updateAll(source = 'input') {
-      let val;
-      if (source === 'slider') {
-        val = parseFloat(speedSlider.value);
-        speedInput.value = val.toFixed(1);
-      } else if (source === 'step') {
-        val = parseFloat(speedInput.value);
-      } else {
-        val = clampInputValue(speedInput.value);
-        if (val > 0) {
-          speedSlider.value = String(Math.min(MAX_VALUE, Math.max(MIN_VALUE, val)));
-        }
-      }
-
-      decBtn.disabled = val <= MIN_VALUE && val > 0;
-      incBtn.disabled = val >= MAX_VALUE;
-      syncSliderFill(val);
-
-      const fromUnit = fromUnitEl.value;
-      const toUnit = toUnitEl.value;
-      const speedKmh = toKmh(val, fromUnit);
-
-      if (speedKmh <= 0) {
-        convertedMainEl.textContent = '—';
-        convertedAltEl.textContent = 'Enter a positive number up to 30.0';
-        breakdownEl.innerHTML = '';
-        finishTimeEl.textContent = '00:00:00';
-        finishMetaEl.textContent = 'Invalid speed';
-        return;
-      }
-
-      const converted = fromKmh(speedKmh, toUnit);
-      convertedMainEl.textContent = formatValue(converted, toUnit);
-      convertedAltEl.textContent = `${val} ${UNIT_LABELS[fromUnit]} → ${UNIT_LABELS[toUnit]}`;
-
-      const allKeys = ['kmh', 'min_per_mile', 'mph', 'min_per_km'];
-      breakdownEl.innerHTML = allKeys
-        .map((key) => {
-          const v = fromKmh(speedKmh, key);
-          return `<div class="mini-stat"><span>${UNIT_LABELS[key]}</span><span>${v.toFixed(2)}</span></div>`;
-        })
-        .join('');
-
-      const isBespoke = distancePresetEl.value === 'bespoke';
-      bespokeControlsEl.hidden = !isBespoke;
-
-      const distKm = getSelectedDistanceKm();
-      const hours = distKm > 0 ? distKm / speedKmh : 0;
-      finishTimeEl.textContent = formatHHMMSS(hours);
-      finishMetaEl.textContent = `${distKm.toFixed(2)} km (${(distKm / KM_PER_MILE).toFixed(2)} mi) @ ${speedKmh.toFixed(2)} km/h`;
-    }
-
-    speedInput.addEventListener('input', () => updateAll('input'));
-    speedSlider.addEventListener('input', () => updateAll('slider'));
-    decBtn.addEventListener('click', () => stepValue(-STEP_VALUE));
-    incBtn.addEventListener('click', () => stepValue(STEP_VALUE));
-    fromUnitEl.addEventListener('change', () => updateAll('input'));
-    toUnitEl.addEventListener('change', () => updateAll('input'));
-
-    swapBtn.addEventListener('click', () => {
-      const temp = fromUnitEl.value;
-      fromUnitEl.value = toUnitEl.value;
-      toUnitEl.value = temp;
-      updateAll('input');
-    });
-
-    distancePresetEl.addEventListener('change', () => updateAll('input'));
-    bespokeDistanceEl.addEventListener('input', () => updateAll('input'));
-    bespokeUnitEl.addEventListener('change', () => updateAll('input'));
-
-    function syncNetworkStatus() {
-      const online = navigator.onLine;
-      netStatusEl.textContent = online ? 'Online' : 'Offline';
-      netStatusEl.classList.toggle('offline', !online);
-    }
-
-    window.addEventListener('online', syncNetworkStatus);
-    window.addEventListener('offline', syncNetworkStatus);
-    syncNetworkStatus();
-
-    window.addEventListener('beforeinstallprompt', (event) => {
-      event.preventDefault();
-      deferredInstallPrompt = event;
-      installBtn.hidden = false;
-    });
-
-    installBtn.addEventListener('click', async () => {
-      if (!deferredInstallPrompt) return;
-      deferredInstallPrompt.prompt();
-      await deferredInstallPrompt.userChoice;
-      deferredInstallPrompt = null;
-      installBtn.hidden = true;
-    });
-
-    window.addEventListener('appinstalled', () => {
-      installBtn.hidden = true;
-      deferredInstallPrompt = null;
-    });
-
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch((err) => {
-          console.error('Service Worker registration failed:', err);
-        });
-      });
-    }
-
-    updateAll('input');
-  </script>
+render();calc();
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
 </body>
 </html>
