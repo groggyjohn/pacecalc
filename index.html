@@ -1,0 +1,910 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Pace &amp; Speed</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e1320">
+
+  <!-- PWA: install metadata, icons and iOS/Android standalone hints -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+
+  <style>
+    /* ==========================================================
+       Design tokens (colours). Dark values override the light ones
+       when the device is set to dark mode.
+       ========================================================== */
+    :root {
+      --bg: #eef1f6;          /* page background */
+      --surface: #fff;        /* cards, inputs, chips */
+      --ink: #0e1320;         /* main text */
+      --mute: #5b6479;        /* secondary text */
+      --line: #d5dae6;        /* borders and dividers */
+      --acc: #2b5bff;         /* accent (buttons, focus, active tab) */
+      --on-acc: #fff;         /* text on accent */
+      --hi: #ffd23f;          /* highlight (first result block) */
+      --on-hi: #0e1320;       /* text on highlight */
+      color-scheme: light;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0e1320;
+        --surface: #171e30;
+        --ink: #f2f4fa;
+        --mute: #98a2bb;
+        --line: #2a3350;
+        --acc: #6f93ff;
+        --on-acc: #0e1320;
+        color-scheme: dark;
+      }
+    }
+
+    /* ==========================================================
+       Base / layout
+       ========================================================== */
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-variant-numeric: tabular-nums; /* digits keep a fixed width so values don't jiggle */
+      padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+    }
+
+    main {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 16px 16px 40px;
+    }
+
+    h1 {
+      font-size: 20px;
+      margin: 4px 0 14px;
+      font-weight: 800;
+      letter-spacing: -.01em;
+    }
+
+    section[hidden] {
+      display: none;
+    }
+
+    label,
+    .lbl {
+      display: block;
+      font-size: 13px;
+      color: var(--mute);
+      margin: 16px 0 6px;
+    }
+
+    .note {
+      font-size: 13px;
+      color: var(--mute);
+      margin-top: 18px;
+    }
+
+    /* ==========================================================
+       Tabs
+       ========================================================== */
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-bottom: 2px solid var(--line);
+      margin-bottom: 18px;
+    }
+
+    .tabs button {
+      background: none;
+      border: 0;
+      color: var(--mute);
+      font: inherit;
+      font-weight: 700;
+      padding: 12px 4px;
+      border-bottom: 4px solid transparent;
+      margin-bottom: -2px;
+      cursor: pointer;
+    }
+
+    .tabs button[aria-selected=true] {
+      color: var(--ink);
+      border-color: var(--acc);
+    }
+
+    /* ==========================================================
+       Form controls (selects, text/number inputs, slider)
+       ========================================================== */
+    select,
+    input {
+      font: inherit;
+      color: var(--ink);
+      background: var(--surface);
+      border: 1.5px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      min-height: 44px;
+      width: 100%;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--acc);
+      outline-offset: 2px;
+    }
+
+    input[type=range] {
+      padding: 0;
+      border: 0;
+      background: none;
+      accent-color: var(--acc);
+      min-height: 36px;
+    }
+
+    /* ==========================================================
+       Unit selectors row ("from", swap button, "to")
+       ========================================================== */
+    .row {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 8px;
+      align-items: end;
+    }
+
+    .swap {
+      min-height: 44px;
+      width: 44px;
+      border-radius: 10px;
+      border: 1.5px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    /* ==========================================================
+       Main value entry card (large input with +/- buttons)
+       ========================================================== */
+    .entry {
+      background: var(--surface);
+      border: 1.5px solid var(--line);
+      border-radius: 18px;
+      padding: 14px 14px 16px;
+      margin-top: 16px;
+    }
+
+    .entry .unit {
+      font-size: 14px;
+      color: var(--mute);
+      font-weight: 600;
+    }
+
+    .big {
+      display: grid;
+      grid-template-columns: 56px 1fr 56px;
+      gap: 8px;
+      align-items: center;
+      margin: 6px 0 10px;
+    }
+
+    .big button {
+      height: 56px;
+      border-radius: 14px;
+      border: 0;
+      background: var(--acc);
+      color: var(--on-acc);
+      font-size: 30px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+      user-select: none;
+    }
+
+    .big button:active {
+      transform: scale(.95);
+    }
+
+    .big input {
+      border: 0;
+      background: none;
+      text-align: center;
+      font-size: clamp(44px, 15vw, 68px);
+      font-weight: 800;
+      letter-spacing: -.03em;
+      padding: 0;
+      min-height: 64px;
+    }
+
+    /* ==========================================================
+       Result blocks (converted value, finish time, required pace)
+       ========================================================== */
+    .result {
+      background: var(--hi);
+      color: var(--on-hi);
+      border-radius: 18px;
+      padding: 16px 18px;
+      margin-top: 14px;
+    }
+
+    /* A result directly following another one gets the inverted (dark) look */
+    .result + .result {
+      background: var(--ink);
+      color: var(--bg);
+    }
+
+    .result .unit {
+      font-size: 14px;
+      font-weight: 600;
+      opacity: .75;
+    }
+
+    .result .val {
+      font-size: clamp(40px, 13vw, 58px);
+      font-weight: 800;
+      letter-spacing: -.03em;
+      line-height: 1.1;
+    }
+
+    .result .val.sm {
+      font-size: clamp(32px, 10vw, 44px);
+    }
+
+    /* Smaller secondary line (speed shown beneath a pace) */
+    .sub {
+      font-size: 16px;
+      font-weight: 600;
+      opacity: .8;
+      margin-top: 2px;
+    }
+
+    /* ==========================================================
+       Race distance picker (chips + custom distance fields)
+       ========================================================== */
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chips button {
+      min-height: 40px;
+      padding: 0 14px;
+      border-radius: 20px;
+      border: 1.5px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .chips button[aria-pressed=true] {
+      background: var(--ink);
+      color: var(--bg);
+      border-color: var(--ink);
+    }
+
+    .custom {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .custom[hidden] {
+      display: none;
+    }
+
+    /* ==========================================================
+       Target-time entry (hh / mm / ss columns with +/- buttons)
+       ========================================================== */
+    .time {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .time input {
+      text-align: center;
+      font-size: 28px;
+      font-weight: 800;
+      min-height: 60px;
+    }
+
+    .col {
+      display: grid;
+      gap: 6px;
+    }
+
+    .step {
+      min-height: 48px;
+      border-radius: 12px;
+      border: 0;
+      background: var(--acc);
+      color: var(--on-acc);
+      font-size: 26px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+      user-select: none;
+    }
+
+    .step:active {
+      transform: scale(.95);
+    }
+
+    /* ==========================================================
+       Percentage variation table
+       ========================================================== */
+    .wrap {
+      overflow-x: auto; /* lets the table scroll sideways on very narrow screens */
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 6px;
+      font-size: 15px;
+    }
+
+    th {
+      font-size: 12px;
+      color: var(--mute);
+      font-weight: 600;
+      text-align: right;
+      padding: 6px 6px;
+    }
+
+    td {
+      padding: 9px 6px;
+      text-align: right;
+      border-top: 1px solid var(--line);
+    }
+
+    th:first-child,
+    td:first-child {
+      text-align: left;
+    }
+
+    /* The 0% row (the user's own target) is emphasised */
+    tr.base td {
+      font-weight: 800;
+      background: var(--surface);
+    }
+  </style>
+</head>
+
+<body>
+  <main>
+    <h1>Pace &amp; Speed</h1>
+
+    <!-- Tab buttons -->
+    <div class="tabs" role="tablist">
+      <button role="tab" id="t1" aria-selected="true" aria-controls="p1">Convert &amp; race time</button>
+      <button role="tab" id="t2" aria-selected="false" aria-controls="p2">Target time</button>
+    </div>
+
+    <!-- ===== Tab 1: pace/speed conversion + race finish time ===== -->
+    <section id="p1" role="tabpanel" aria-labelledby="t1">
+      <div class="row">
+        <div>
+          <label for="from" style="margin-top:0">Convert from</label>
+          <select id="from"></select>
+        </div>
+        <button class="swap" id="swap" aria-label="Swap units">⇄</button>
+        <div>
+          <label for="to" style="margin-top:0">to</label>
+          <select id="to"></select>
+        </div>
+      </div>
+
+      <!-- Value the user sets (typed, +/-, or slider) -->
+      <div class="entry">
+        <div class="unit" id="fromUnit"></div>
+        <div class="big">
+          <button id="dec" aria-label="Decrease">−</button>
+          <input id="val" aria-label="Value" autocomplete="off">
+          <button id="inc" aria-label="Increase">+</button>
+        </div>
+        <input type="range" id="slider" min="0" max="30" step="0.1" aria-label="Speed slider, 0 to 30 km/h">
+      </div>
+
+      <!-- Converted value -->
+      <div class="result">
+        <div class="unit" id="toUnit"></div>
+        <div class="val" id="conv"></div>
+      </div>
+
+      <div class="lbl">Race distance</div>
+      <div id="d1"></div>
+
+      <!-- Predicted finish time for the chosen distance -->
+      <div class="result">
+        <div class="unit" id="finLbl">Finish time</div>
+        <div class="val" id="fin"></div>
+      </div>
+    </section>
+
+    <!-- ===== Tab 2: target finish time -> required pace ===== -->
+    <section id="p2" role="tabpanel" aria-labelledby="t2" hidden>
+      <div class="lbl" style="margin-top:0">Race distance</div>
+      <div id="d2"></div>
+
+      <div class="lbl">Finish time (hours, minutes, seconds)</div>
+      <div class="time">
+        <div class="col">
+          <button class="step" data-u="3600" data-d="1" aria-label="Add hour">+</button>
+          <input id="h" type="number" inputmode="numeric" min="0" max="99" aria-label="Hours" placeholder="hh">
+          <button class="step" data-u="3600" data-d="-1" aria-label="Subtract hour">−</button>
+        </div>
+        <div class="col">
+          <button class="step" data-u="60" data-d="1" aria-label="Add minute">+</button>
+          <input id="m" type="number" inputmode="numeric" min="0" max="59" aria-label="Minutes" placeholder="mm">
+          <button class="step" data-u="60" data-d="-1" aria-label="Subtract minute">−</button>
+        </div>
+        <div class="col">
+          <button class="step" data-u="1" data-d="1" aria-label="Add second">+</button>
+          <input id="s" type="number" inputmode="numeric" min="0" max="59" aria-label="Seconds" placeholder="ss">
+          <button class="step" data-u="1" data-d="-1" aria-label="Subtract second">−</button>
+        </div>
+      </div>
+
+      <div class="result">
+        <div class="unit">Required pace, min/km</div>
+        <div class="val" id="pk"></div>
+        <div class="sub" id="sk"></div>
+      </div>
+      <div class="result">
+        <div class="unit">Required pace, min/mile</div>
+        <div class="val" id="pm"></div>
+        <div class="sub" id="sm"></div>
+      </div>
+
+      <div class="lbl">Finish time ±5%</div>
+      <div class="wrap">
+        <table>
+          <thead>
+            <tr><th>Change</th><th>Finish</th><th>min/km</th><th>min/mile</th></tr>
+          </thead>
+          <tbody id="tb"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <p class="note">Speeds above 30 km/h are not supported. Works offline once installed.</p>
+  </main>
+
+  <script>
+    'use strict'; // catches accidental globals and other common mistakes
+
+    /* ==========================================================
+       Constants
+       ========================================================== */
+    const KM_PER_MILE = 1.609344;
+    const MAX_SPEED_KMH = 30;          // fastest speed the app supports
+    const MIN_SPEED_KMH = 0.1;         // floor, avoids dividing by zero when converting to pace
+    const MAX_PACE_SECONDS = 3600;     // slowest pace allowed (60:00 per km or mile)
+    const MAX_TIME_SECONDS = 99 * 3600 + 59 * 60 + 59; // 99:59:59, upper bound for the target time
+    const HOLD_DELAY_MS = 400;         // how long a +/- button is held before auto-repeat starts
+    const HOLD_INTERVAL_MS = 70;       // auto-repeat rate while held
+    const SPEED_BUMP = 0.05;           // inc/dec speed nudges by value
+    const SPEED_FXP = 2;               // 2 == 2 decimal places
+    const TIME_FXP = 1;               // 1 == 1 decimal place1
+
+
+    /* ==========================================================
+       Unit definitions.
+       Speed is stored internally in km/h; each unit knows how to
+       convert to and from km/h.
+         isPace      - true for "minutes per distance" units. Their values
+                       are handled as whole seconds, not decimals.
+         fromKmh(s)  - km/h  -> value in this unit
+         toKmh(v)    - value in this unit -> km/h
+       ========================================================== */
+    const UNITS = {
+      kmh: {
+        name: 'km/hour', label: 'km/h', isPace: false,
+        fromKmh: kmh => kmh,
+        toKmh: value => value
+      },
+      mpm: {
+        name: 'metres/minute', label: 'm/min', isPace: false,
+        fromKmh: kmh => kmh * 1000 / 60,
+        toKmh: value => value * 0.06
+      },
+      mph: {
+        name: 'miles/hour', label: 'mph', isPace: false,
+        fromKmh: kmh => kmh / KM_PER_MILE,
+        toKmh: value => value * KM_PER_MILE
+      },
+      minmi: {
+        name: 'minutes/mile', label: 'min/mile', isPace: true,
+        fromKmh: kmh => 3600 * KM_PER_MILE / kmh,   // seconds per mile
+        toKmh: seconds => 3600 * KM_PER_MILE / seconds
+      },
+      minkm: {
+        name: 'minutes/km', label: 'min/km', isPace: true,
+        fromKmh: kmh => 3600 / kmh,                 // seconds per km
+        toKmh: seconds => 3600 / seconds
+      }
+    };
+
+    // Order in which units appear in the dropdowns
+    const UNIT_ORDER = ['kmh', 'mpm', 'minmi', 'mph', 'minkm'];
+
+    // Preset race distances: [button label, distance in km]
+    const RACE_DISTANCES = [
+      ['5 km', 5],
+      ['10 km', 10],
+      ['5 mile', 5 * KM_PER_MILE],
+      ['10 mile', 10 * KM_PER_MILE],
+      ['Half marathon', 21.0975],
+      ['Marathon', 42.195]
+    ];
+
+    /* ==========================================================
+       Small helpers
+       ========================================================== */
+    const byId = id => document.getElementById(id);
+    const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+    const padTwoDigits = n => String(n).padStart(2, '0');
+
+    /** Fastest allowed pace (whole seconds) for a pace unit, i.e. the pace at MAX_SPEED_KMH. */
+    const fastestPaceSeconds = unitKey => Math.ceil(UNITS[unitKey].fromKmh(MAX_SPEED_KMH) - 1e-9);
+
+    /** Formats seconds as "m:ss.s" (seconds to 1 decimal place), e.g. 322.4 -> "5:22.4". */
+    function formatPace(totalSeconds) {
+      const tenths = Math.round(totalSeconds * 10); // round once so 59.96s carries into the minute
+      const minutes = Math.floor(tenths / 600);
+      const seconds = (tenths % 600) / 10;
+      return minutes + ':' + (seconds < 10 ? '0' : '') + seconds.toFixed(TIME_FXP);
+    }
+
+    /** Formats seconds as "h:mm:ss". */
+    function formatDuration(totalSeconds) {
+      const rounded = Math.round(totalSeconds);
+      const hours = Math.floor(rounded / 3600);
+      const minutes = Math.floor(rounded / 60) % 60;
+      const seconds = rounded % 60;
+      return hours + ':' + padTwoDigits(minutes) + ':' + padTwoDigits(seconds);
+    }
+
+    /** Parses "m", "m:ss" or "m:ss.s" into seconds. Returns NaN if the text is not valid. */
+    function parsePace(text) {
+      const match = text.trim().match(/^(\d+)(?::(\d{1,2}(?:\.\d*)?))?$/);
+      if (!match) return NaN;
+      const minutes = Number(match[1]);
+      const seconds = match[2] ? Number(match[2]) : 0;
+      return minutes * 60 + seconds;
+    }
+
+    /**
+     * Makes a button auto-repeat `action` while held down:
+     * fires once immediately, then repeatedly after a short delay.
+     */
+    function addHoldToRepeat(button, action) {
+      let delayTimer;
+      let repeatTimer;
+
+      button.onpointerdown = event => {
+        event.preventDefault();
+        action();
+        delayTimer = setTimeout(() => {
+          repeatTimer = setInterval(action, HOLD_INTERVAL_MS);
+        }, HOLD_DELAY_MS);
+      };
+
+      const stopRepeating = () => {
+        clearTimeout(delayTimer);
+        clearInterval(repeatTimer);
+      };
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach(eventName =>
+        button.addEventListener(eventName, stopRepeating)
+      );
+    }
+
+    /* ==========================================================
+       Race distance picker (used by both tabs).
+       Renders preset chips plus a "Custom" option with unit select
+       and a decimal distance field. Calls `onChange` whenever the
+       distance changes. Returns { getKm } to read the current value.
+       ========================================================== */
+    function createDistancePicker(container, onChange) {
+      let distanceKm = 5; // default: 5 km
+
+      container.innerHTML =
+        '<div class="chips"></div>' +
+        '<div class="custom" hidden>' +
+          '<select aria-label="Custom distance unit">' +
+            '<option value="km">Kilometres</option>' +
+            '<option value="mi">Miles</option>' +
+          '</select>' +
+          '<input type="number" inputmode="decimal" step="any" min="0" value="5" aria-label="Custom distance">' +
+        '</div>';
+
+      const chipsRow = container.firstChild;
+      const customBox = container.lastChild;
+      const customUnitSelect = customBox.children[0];
+      const customDistanceInput = customBox.children[1];
+
+      /** Reads the custom fields as km (0 if empty/invalid). */
+      const readCustomKm = () => {
+        const value = parseFloat(customDistanceInput.value);
+        const distance = value > 0 ? value : 0;
+        return distance * (customUnitSelect.value === 'mi' ? KM_PER_MILE : 1);
+      };
+
+      // One chip per preset, plus a final "Custom" chip
+      const customIndex = RACE_DISTANCES.length;
+      const chipLabels = RACE_DISTANCES.map(([label]) => label).concat('Custom');
+
+      chipLabels.forEach((label, index) => {
+        const chip = document.createElement('button');
+        chip.textContent = label;
+        chip.setAttribute('aria-pressed', index === 0); // first chip (5 km) is the default
+
+        chip.onclick = () => {
+          [...chipsRow.children].forEach(other =>
+            other.setAttribute('aria-pressed', other === chip)
+          );
+          const isCustom = index === customIndex;
+          customBox.hidden = !isCustom;
+          distanceKm = isCustom ? readCustomKm() : RACE_DISTANCES[index][1];
+          onChange();
+        };
+        chipsRow.append(chip);
+      });
+
+      customUnitSelect.onchange = customDistanceInput.oninput = () => {
+        distanceKm = readCustomKm();
+        onChange();
+      };
+
+      return { getKm: () => distanceKm };
+    }
+
+    /* ==========================================================
+       TAB 1: pace/speed conversion and race finish time
+       ========================================================== */
+    const converter = {
+      fromUnit: 'kmh',   // unit the user enters
+      toUnit: 'minmi',   // unit shown as the result
+      speedKmh: 10       // the single source of truth for the current speed
+    };
+
+    // Fill both unit dropdowns and set their defaults
+    UNIT_ORDER.forEach(unitKey => {
+      byId('from').add(new Option(UNITS[unitKey].name, unitKey));
+      byId('to').add(new Option(UNITS[unitKey].name, unitKey));
+    });
+    byId('from').value = converter.fromUnit;
+    byId('to').value = converter.toUnit;
+
+    const converterDistance = createDistancePicker(byId('d1'), () => renderConverter());
+
+    /** Current speed expressed in the "from" unit (seconds for pace units). */
+    const getFromValue = () => UNITS[converter.fromUnit].fromKmh(converter.speedKmh);
+
+    /**
+     * Stores a value entered in the "from" unit as km/h, applying limits:
+     * pace -> whole seconds between the fastest/slowest allowed;
+     * speed -> between the minimum and the unit's equivalent of 30 km/h.
+     */
+    function setFromValue(value) {
+      const unit = UNITS[converter.fromUnit];
+      if (unit.isPace) {
+        value = clamp(Math.round(value), fastestPaceSeconds(converter.fromUnit), MAX_PACE_SECONDS);
+      } else {
+        value = clamp(value, MIN_SPEED_KMH, unit.fromKmh(MAX_SPEED_KMH));
+      }
+      converter.speedKmh = clamp(unit.toKmh(value), MIN_SPEED_KMH, MAX_SPEED_KMH);
+    }
+
+    /** Redraws every output on tab 1 from the current state. */
+    function renderConverter() {
+      const fromUnit = UNITS[converter.fromUnit];
+      const toUnit = UNITS[converter.toUnit];
+
+      byId('fromUnit').textContent = fromUnit.name;
+      byId('toUnit').textContent = toUnit.name;
+
+      // Large entry field (paces as m:ss.s, speeds to 1 decimal place)
+      byId('val').value = fromUnit.isPace ? formatPace(getFromValue()) : getFromValue().toFixed(SPEED_FXP);
+      byId('val').inputMode = fromUnit.isPace ? 'text' : 'decimal'; // pace needs the ":" key
+      byId('slider').value = converter.speedKmh;
+
+      // Converted value
+      const converted = toUnit.fromKmh(converter.speedKmh);
+      byId('conv').innerHTML =
+        (toUnit.isPace ? formatPace(converted) : converted.toFixed(SPEED_FXP)) +
+        ' <span class="unit">' + toUnit.label + '</span>';
+
+      // Finish time = distance / speed
+      const distanceKm = converterDistance.getKm();
+      byId('fin').textContent = distanceKm > 0
+        ? formatDuration(distanceKm / converter.speedKmh * 3600)
+        : '–';
+    }
+
+    /** Moves the value by one step: 1 second for paces, SPEED_BUMP for speeds. */
+    function nudgeValue(direction) {
+      const unit = UNITS[converter.fromUnit];
+      const nextValue = unit.isPace
+        ? Math.round(getFromValue()) + direction          // "+" always increases the displayed number
+        : Number((getFromValue() + direction * SPEED_BUMP).toFixed(2));
+      setFromValue(nextValue);
+      renderConverter();
+    }
+
+    /**
+     * Called when either unit dropdown changes. If both would end up the
+     * same, the other dropdown takes the previous unit (so they swap).
+     */
+    function handleUnitChange(changedSelect) {
+      const fromSelect = byId('from');
+      const toSelect = byId('to');
+
+      if (fromSelect.value === toSelect.value) {
+        if (changedSelect === 'from') {
+          toSelect.value = converter.fromUnit;
+        } else {
+          fromSelect.value = converter.toUnit;
+        }
+      }
+      converter.fromUnit = fromSelect.value;
+      converter.toUnit = toSelect.value;
+      setFromValue(getFromValue()); // re-apply limits/rounding for the new "from" unit
+      renderConverter();
+    }
+
+    // --- Tab 1 event wiring ---
+
+    // Typed value: applied when the field loses focus or Enter is pressed
+    byId('val').onchange = () => {
+      const text = byId('val').value;
+      const parsed = UNITS[converter.fromUnit].isPace ? parsePace(text) : parseFloat(text);
+      if (!isNaN(parsed)) setFromValue(parsed);
+      renderConverter(); // re-render also restores the field if the input was invalid
+    };
+    byId('val').onkeydown = event => {
+      if (event.key === 'Enter') event.target.blur();
+    };
+
+    addHoldToRepeat(byId('inc'), () => nudgeValue(1));
+    addHoldToRepeat(byId('dec'), () => nudgeValue(-1));
+
+    // Slider always works in km/h; pace units are rounded to whole seconds
+    byId('slider').oninput = event => {
+      const sliderSpeedKmh = Math.max(MIN_SPEED_KMH, Number(event.target.value));
+      const unit = UNITS[converter.fromUnit];
+      if (unit.isPace) {
+        setFromValue(unit.fromKmh(sliderSpeedKmh));
+      } else {
+        converter.speedKmh = sliderSpeedKmh;
+      }
+      renderConverter();
+    };
+
+    byId('from').onchange = () => handleUnitChange('from');
+    byId('to').onchange = () => handleUnitChange('to');
+
+    byId('swap').onclick = () => {
+      [converter.fromUnit, converter.toUnit] = [converter.toUnit, converter.fromUnit];
+      byId('from').value = converter.fromUnit;
+      byId('to').value = converter.toUnit;
+      setFromValue(getFromValue());
+      renderConverter();
+    };
+
+    /* ==========================================================
+       TAB 2: target finish time -> required pace
+       ========================================================== */
+    const targetDistance = createDistancePicker(byId('d2'), () => renderTarget());
+
+    // Default target: 25:00 (a typical 5 km time)
+    byId('h').value = 0;
+    byId('m').value = 25;
+    byId('s').value = 0;
+
+    /** Reads a time field as a non-negative whole number (0 if empty/invalid). */
+    const readTimeField = id => Math.max(0, parseInt(byId(id).value) || 0);
+
+    /** Redraws the required paces and the ±5% table. */
+    function renderTarget() {
+      const targetSeconds =
+        readTimeField('h') * 3600 + readTimeField('m') * 60 + readTimeField('s');
+      const distanceKm = targetDistance.getKm();
+      const distanceMiles = distanceKm / KM_PER_MILE;
+      const isValid = targetSeconds > 0 && distanceKm > 0;
+
+      // Required paces, each with its matching speed shown smaller beneath
+      byId('pk').innerHTML = isValid
+        ? formatPace(targetSeconds / distanceKm) + ' <span class="unit">min/km</span>'
+        : '–';
+      byId('pm').innerHTML = isValid
+        ? formatPace(targetSeconds / distanceMiles) + ' <span class="unit">min/mile</span>'
+        : '–';
+      byId('sk').textContent = isValid
+        ? (distanceKm / targetSeconds * 3600).toFixed(SPEED_FXP) + ' km/h'
+        : '';
+      byId('sm').textContent = isValid
+        ? (distanceMiles / targetSeconds * 3600).toFixed(SPEED_FXP) + ' mph'
+        : '';
+
+      // Table of finish time variations, -5% to +5% in 1% steps
+      let rowsHtml = '';
+      if (isValid) {
+        for (let percent = -5; percent <= 5; percent++) {
+          const seconds = targetSeconds * (1 + percent / 100);
+          const sign = percent > 0 ? '+' : '';
+          rowsHtml +=
+            '<tr' + (percent ? '' : ' class="base"') + '>' +
+              '<td>' + sign + percent + '%</td>' +
+              '<td>' + formatDuration(seconds) + '</td>' +
+              '<td>' + formatPace(seconds / distanceKm) + '</td>' +
+              '<td>' + formatPace(seconds / distanceMiles) + '</td>' +
+            '</tr>';
+        }
+      }
+      byId('tb').innerHTML = rowsHtml;
+    }
+
+    /**
+     * Adds/subtracts `unitSeconds` (3600, 60 or 1) to the target time.
+     * Works on the total so values carry between fields (59s + 1 -> 1:00).
+     */
+    function stepTargetTime(unitSeconds, direction) {
+      const currentSeconds =
+        readTimeField('h') * 3600 + readTimeField('m') * 60 + readTimeField('s');
+      const newSeconds = clamp(currentSeconds + direction * unitSeconds, 0, MAX_TIME_SECONDS);
+      byId('h').value = Math.floor(newSeconds / 3600);
+      byId('m').value = Math.floor(newSeconds / 60) % 60;
+      byId('s').value = newSeconds % 60;
+      renderTarget();
+    }
+
+    ['h', 'm', 's'].forEach(id => { byId(id).oninput = renderTarget; });
+
+    document.querySelectorAll('.step').forEach(button =>
+      addHoldToRepeat(button, () =>
+        stepTargetTime(Number(button.dataset.u), Number(button.dataset.d))
+      )
+    );
+
+    /* ==========================================================
+       Tab switching
+       ========================================================== */
+    const TAB_PAIRS = [['t1', 'p1'], ['t2', 'p2']]; // [tab button id, panel id]
+
+    TAB_PAIRS.forEach(([tabId]) => {
+      byId(tabId).onclick = () => {
+        TAB_PAIRS.forEach(([otherTabId, panelId]) => {
+          byId(otherTabId).setAttribute('aria-selected', otherTabId === tabId);
+          byId(panelId).hidden = otherTabId !== tabId;
+        });
+      };
+    });
+
+    /* ==========================================================
+       Start-up: initial draw, then register the offline service worker
+       ========================================================== */
+    renderConverter();
+    renderTarget();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () =>
+        navigator.serviceWorker.register('sw.js').catch(() => {})
+      );
+    }
+  </script>
+</body>
+</html>
