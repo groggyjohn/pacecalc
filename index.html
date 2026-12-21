@@ -512,27 +512,27 @@
        ========================================================== */
     const UNITS = {
       kmh: {
-        name: 'kilometres per hour', label: 'km/h', isPace: false,
+        name: 'km/hour', label: 'km/h', isPace: false,
         fromKmh: kmh => kmh,
         toKmh: value => value
       },
       mpm: {
-        name: 'metres per minute', label: 'm/min', isPace: false,
+        name: 'metres/minute', label: 'm/min', isPace: false,
         fromKmh: kmh => kmh * 1000 / 60,
         toKmh: value => value * 0.06
       },
       mph: {
-        name: 'miles per hour', label: 'mph', isPace: false,
+        name: 'miles/hour', label: 'mph', isPace: false,
         fromKmh: kmh => kmh / KM_PER_MILE,
         toKmh: value => value * KM_PER_MILE
       },
       minmi: {
-        name: 'minutes per mile', label: 'min/mile', isPace: true,
+        name: 'minutes/mile', label: 'min/mile', isPace: true,
         fromKmh: kmh => 3600 * KM_PER_MILE / kmh,   // seconds per mile
         toKmh: seconds => 3600 * KM_PER_MILE / seconds
       },
       minkm: {
-        name: 'minutes per kilometre', label: 'min/km', isPace: true,
+        name: 'minutes/km', label: 'min/km', isPace: true,
         fromKmh: kmh => 3600 / kmh,                 // seconds per km
         toKmh: seconds => 3600 / seconds
       }
