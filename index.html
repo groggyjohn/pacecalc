@@ -77,6 +77,13 @@
       letter-spacing: -.01em;
     }
 
+    hr {
+      width:100%;
+      height:1px;
+      color: var(--line);
+      margin: 16px 0 6px;
+     }
+
     section[hidden] {
       display: none;
     }
@@ -84,7 +91,7 @@
     label,
     .lbl {
       display: block;
-      font-size: 13px;
+      font-size: 16px;
       color: var(--mute);
       margin: 16px 0 6px;
     }
@@ -235,14 +242,8 @@
       margin-top: 14px;
     }
 
-    /* A result directly following another one gets the inverted (dark) look */
-    .result + .result {
-      background: var(--ink);
-      color: var(--bg);
-    }
-
     .result .unit {
-      font-size: 14px;
+      font-size: 16px;
       font-weight: 600;
       opacity: .75;
     }
@@ -250,7 +251,6 @@
     .result .val {
       font-size: clamp(40px, 13vw, 58px);
       font-weight: 800;
-      letter-spacing: -.03em;
       line-height: 1.1;
     }
 
@@ -365,7 +365,7 @@
     }
 
     td {
-      padding: 9px 6px;
+      padding: 3px 6px;
       text-align: right;
       border-top: 1px solid var(--line);
     }
@@ -375,8 +375,9 @@
       text-align: left;
     }
 
-    /* The 0% row (the user's own target) is emphasised */
-    tr.base td {
+    /* Emphasised rows: the 0% row (the user's own target) and the halfway/finish splits */
+    tr.base td,
+    tr.milestone td {
       font-weight: 800;
       background: var(--surface);
     }
@@ -389,8 +390,8 @@
 
     <!-- Tab buttons -->
     <div class="tabs" role="tablist">
-      <button role="tab" id="t1" aria-selected="true" aria-controls="p1">Convert &amp; race time</button>
-      <button role="tab" id="t2" aria-selected="false" aria-controls="p2">Target time</button>
+      <button role="tab" id="t1" aria-selected="true" aria-controls="p1">Pace/Speed Conversions</button>
+      <button role="tab" id="t2" aria-selected="false" aria-controls="p2">Race Time to Pace</button>
     </div>
 
     <!-- ===== Tab 1: pace/speed conversion + race finish time ===== -->
@@ -424,7 +425,7 @@
         <div class="val" id="conv"></div>
       </div>
 
-      <div class="lbl">Race distance</div>
+      <hr/> <div class="lbl">Choose race distance</div>
       <div id="d1"></div>
 
       <!-- Predicted finish time for the chosen distance -->
@@ -432,6 +433,9 @@
         <div class="unit" id="finLbl">Finish time</div>
         <div class="val" id="fin"></div>
       </div>
+
+      <!-- Per-km / per-mile split table (built by splits.js) -->
+      <div id="splits1"></div>
     </section>
 
     <!-- ===== Tab 2: target finish time -> required pace ===== -->
@@ -459,17 +463,20 @@
       </div>
 
       <div class="result">
-        <div class="unit">Required pace, min/km</div>
-        <div class="val" id="pk"></div>
-        <div class="sub" id="sk"></div>
-      </div>
-      <div class="result">
         <div class="unit">Required pace, min/mile</div>
         <div class="val" id="pm"></div>
         <div class="sub" id="sm"></div>
       </div>
+      <div class="result">
+        <div class="unit">Required pace, min/km</div>
+        <div class="val" id="pk"></div>
+        <div class="sub" id="sk"></div>
+      </div>
 
-      <div class="lbl">Finish time ±5%</div>
+      <!-- Per-km / per-mile split table (built by splits.js) -->
+      <div id="splits2"></div>
+
+      <hr /> <div class="lbl">Finish time variations ±5%</div>
       <div class="wrap">
         <table>
           <thead>
@@ -482,6 +489,9 @@
 
     <p class="note">Speeds above 30 km/h are not supported. Works offline once installed.</p>
   </main>
+
+  <!-- Shared race-splits table (defines RaceSplits) -->
+  <script src="splits.js"></script>
 
   <script>
     'use strict'; // catches accidental globals and other common mistakes
@@ -498,7 +508,6 @@
     const HOLD_INTERVAL_MS = 70;       // auto-repeat rate while held
     const SPEED_BUMP = 0.05;           // inc/dec speed nudges by value
     const SPEED_FXP = 2;               // 2 == 2 decimal places
-    const TIME_FXP = 1;               // 1 == 1 decimal place1
 
 
     /* ==========================================================
@@ -566,15 +575,16 @@
       const tenths = Math.round(totalSeconds * 10); // round once so 59.96s carries into the minute
       const minutes = Math.floor(tenths / 600);
       const seconds = (tenths % 600) / 10;
-      return minutes + ':' + (seconds < 10 ? '0' : '') + seconds.toFixed(TIME_FXP);
+      return minutes + ':' + (seconds < 10 ? '0' : '') + seconds.toFixed(1);
     }
 
-    /** Formats seconds as "h:mm:ss". */
+    /** "mm:ss" under an hour, otherwise "h:mm:ss". */
     function formatDuration(totalSeconds) {
       const rounded = Math.round(totalSeconds);
       const hours = Math.floor(rounded / 3600);
       const minutes = Math.floor(rounded / 60) % 60;
       const seconds = rounded % 60;
+      if (rounded < 3600) return padTwoDigits(minutes) + ':' + padTwoDigits(seconds);
       return hours + ':' + padTwoDigits(minutes) + ':' + padTwoDigits(seconds);
     }
 
@@ -611,6 +621,18 @@
         button.addEventListener(eventName, stopRepeating)
       );
     }
+
+    /* ==========================================================
+       Race splits tables (logic lives in splits.js, shared by both tabs)
+       ========================================================== */
+    const MARATHON_KM = RACE_DISTANCES.find(([label]) => label === 'Marathon')[1];
+    const splitsConfig = {
+      kmPerMile: KM_PER_MILE,
+      marathonKm: MARATHON_KM,
+      formatDuration: formatDuration
+    };
+    const converterSplits = RaceSplits.mount(byId('splits1'), splitsConfig);
+    const targetSplits = RaceSplits.mount(byId('splits2'), splitsConfig);
 
     /* ==========================================================
        Race distance picker (used by both tabs).
@@ -730,17 +752,17 @@
 
       // Finish time = distance / speed
       const distanceKm = converterDistance.getKm();
-      byId('fin').textContent = distanceKm > 0
-        ? formatDuration(distanceKm / converter.speedKmh * 3600)
-        : '–';
+      const finishSeconds = distanceKm / converter.speedKmh * 3600;
+      byId('fin').textContent = distanceKm > 0 ? formatDuration(finishSeconds) : '–';
+      converterSplits.render(finishSeconds, distanceKm);
     }
 
-    /** Moves the value by one step: 1 second for paces, SPEED_BUMP for speeds. */
+    /** Moves the value by one step: 1 second for paces, 0.1 for speeds. */
     function nudgeValue(direction) {
       const unit = UNITS[converter.fromUnit];
       const nextValue = unit.isPace
         ? Math.round(getFromValue()) + direction          // "+" always increases the displayed number
-        : Number((getFromValue() + direction * SPEED_BUMP).toFixed(2));
+        : Number((getFromValue() + direction * SPEED_BUMP).toFixed(SPEED_FXP));
       setFromValue(nextValue);
       renderConverter();
     }
@@ -839,6 +861,8 @@
       byId('sm').textContent = isValid
         ? (distanceMiles / targetSeconds * 3600).toFixed(SPEED_FXP) + ' mph'
         : '';
+
+      targetSplits.render(targetSeconds, distanceKm);
 
       // Table of finish time variations, -5% to +5% in 1% steps
       let rowsHtml = '';
