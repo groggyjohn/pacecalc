@@ -77,13 +77,6 @@
       letter-spacing: -.01em;
     }
 
-    hr {
-      width:100%;
-      height:1px;
-      color: var(--line);
-      margin: 16px 0 6px;
-     }
-
     section[hidden] {
       display: none;
     }
@@ -91,7 +84,7 @@
     label,
     .lbl {
       display: block;
-      font-size: 16px;
+      font-size: 13px;
       color: var(--mute);
       margin: 16px 0 6px;
     }
@@ -242,8 +235,14 @@
       margin-top: 14px;
     }
 
+    /* A result directly following another one gets the inverted (dark) look */
+    .result + .result {
+      background: var(--ink);
+      color: var(--bg);
+    }
+
     .result .unit {
-      font-size: 16px;
+      font-size: 14px;
       font-weight: 600;
       opacity: .75;
     }
@@ -251,6 +250,7 @@
     .result .val {
       font-size: clamp(40px, 13vw, 58px);
       font-weight: 800;
+      letter-spacing: -.03em;
       line-height: 1.1;
     }
 
@@ -365,7 +365,7 @@
     }
 
     td {
-      padding: 3px 6px;
+      padding: 9px 6px;
       text-align: right;
       border-top: 1px solid var(--line);
     }
@@ -390,8 +390,8 @@
 
     <!-- Tab buttons -->
     <div class="tabs" role="tablist">
-      <button role="tab" id="t1" aria-selected="true" aria-controls="p1">Pace/Speed Conversions</button>
-      <button role="tab" id="t2" aria-selected="false" aria-controls="p2">Race Time to Pace</button>
+      <button role="tab" id="t1" aria-selected="true" aria-controls="p1">Convert &amp; race time</button>
+      <button role="tab" id="t2" aria-selected="false" aria-controls="p2">Target time</button>
     </div>
 
     <!-- ===== Tab 1: pace/speed conversion + race finish time ===== -->
@@ -425,7 +425,7 @@
         <div class="val" id="conv"></div>
       </div>
 
-      <hr/> <div class="lbl">Choose race distance</div>
+      <div class="lbl">Race distance</div>
       <div id="d1"></div>
 
       <!-- Predicted finish time for the chosen distance -->
@@ -463,20 +463,20 @@
       </div>
 
       <div class="result">
-        <div class="unit">Required pace, min/mile</div>
-        <div class="val" id="pm"></div>
-        <div class="sub" id="sm"></div>
-      </div>
-      <div class="result">
         <div class="unit">Required pace, min/km</div>
         <div class="val" id="pk"></div>
         <div class="sub" id="sk"></div>
+      </div>
+      <div class="result">
+        <div class="unit">Required pace, min/mile</div>
+        <div class="val" id="pm"></div>
+        <div class="sub" id="sm"></div>
       </div>
 
       <!-- Per-km / per-mile split table (built by splits.js) -->
       <div id="splits2"></div>
 
-      <hr /> <div class="lbl">Finish time variations ±5%</div>
+      <div class="lbl">Finish time ±5%</div>
       <div class="wrap">
         <table>
           <thead>
@@ -506,9 +506,6 @@
     const MAX_TIME_SECONDS = 99 * 3600 + 59 * 60 + 59; // 99:59:59, upper bound for the target time
     const HOLD_DELAY_MS = 400;         // how long a +/- button is held before auto-repeat starts
     const HOLD_INTERVAL_MS = 70;       // auto-repeat rate while held
-    const SPEED_BUMP = 0.05;           // inc/dec speed nudges by value
-    const SPEED_FXP = 2;               // 2 == 2 decimal places
-
 
     /* ==========================================================
        Unit definitions.
@@ -521,27 +518,27 @@
        ========================================================== */
     const UNITS = {
       kmh: {
-        name: 'km/hour', label: 'km/h', isPace: false,
+        name: 'kilometres per hour', label: 'km/h', isPace: false,
         fromKmh: kmh => kmh,
         toKmh: value => value
       },
       mpm: {
-        name: 'metres/minute', label: 'm/min', isPace: false,
+        name: 'metres per minute', label: 'm/min', isPace: false,
         fromKmh: kmh => kmh * 1000 / 60,
         toKmh: value => value * 0.06
       },
       mph: {
-        name: 'miles/hour', label: 'mph', isPace: false,
+        name: 'miles per hour', label: 'mph', isPace: false,
         fromKmh: kmh => kmh / KM_PER_MILE,
         toKmh: value => value * KM_PER_MILE
       },
       minmi: {
-        name: 'minutes/mile', label: 'min/mile', isPace: true,
+        name: 'minutes per mile', label: 'min/mile', isPace: true,
         fromKmh: kmh => 3600 * KM_PER_MILE / kmh,   // seconds per mile
         toKmh: seconds => 3600 * KM_PER_MILE / seconds
       },
       minkm: {
-        name: 'minutes/km', label: 'min/km', isPace: true,
+        name: 'minutes per kilometre', label: 'min/km', isPace: true,
         fromKmh: kmh => 3600 / kmh,                 // seconds per km
         toKmh: seconds => 3600 / seconds
       }
@@ -578,13 +575,12 @@
       return minutes + ':' + (seconds < 10 ? '0' : '') + seconds.toFixed(1);
     }
 
-    /** "mm:ss" under an hour, otherwise "h:mm:ss". */
+    /** Formats seconds as "h:mm:ss". */
     function formatDuration(totalSeconds) {
       const rounded = Math.round(totalSeconds);
       const hours = Math.floor(rounded / 3600);
       const minutes = Math.floor(rounded / 60) % 60;
       const seconds = rounded % 60;
-      if (rounded < 3600) return padTwoDigits(minutes) + ':' + padTwoDigits(seconds);
       return hours + ':' + padTwoDigits(minutes) + ':' + padTwoDigits(seconds);
     }
 
@@ -740,14 +736,14 @@
       byId('toUnit').textContent = toUnit.name;
 
       // Large entry field (paces as m:ss.s, speeds to 1 decimal place)
-      byId('val').value = fromUnit.isPace ? formatPace(getFromValue()) : getFromValue().toFixed(SPEED_FXP);
+      byId('val').value = fromUnit.isPace ? formatPace(getFromValue()) : getFromValue().toFixed(1);
       byId('val').inputMode = fromUnit.isPace ? 'text' : 'decimal'; // pace needs the ":" key
       byId('slider').value = converter.speedKmh;
 
       // Converted value
       const converted = toUnit.fromKmh(converter.speedKmh);
       byId('conv').innerHTML =
-        (toUnit.isPace ? formatPace(converted) : converted.toFixed(SPEED_FXP)) +
+        (toUnit.isPace ? formatPace(converted) : converted.toFixed(1)) +
         ' <span class="unit">' + toUnit.label + '</span>';
 
       // Finish time = distance / speed
@@ -762,7 +758,7 @@
       const unit = UNITS[converter.fromUnit];
       const nextValue = unit.isPace
         ? Math.round(getFromValue()) + direction          // "+" always increases the displayed number
-        : Number((getFromValue() + direction * SPEED_BUMP).toFixed(SPEED_FXP));
+        : Number((getFromValue() + direction * 0.1).toFixed(1));
       setFromValue(nextValue);
       renderConverter();
     }
@@ -856,10 +852,10 @@
         ? formatPace(targetSeconds / distanceMiles) + ' <span class="unit">min/mile</span>'
         : '–';
       byId('sk').textContent = isValid
-        ? (distanceKm / targetSeconds * 3600).toFixed(SPEED_FXP) + ' km/h'
+        ? (distanceKm / targetSeconds * 3600).toFixed(1) + ' km/h'
         : '';
       byId('sm').textContent = isValid
-        ? (distanceMiles / targetSeconds * 3600).toFixed(SPEED_FXP) + ' mph'
+        ? (distanceMiles / targetSeconds * 3600).toFixed(1) + ' mph'
         : '';
 
       targetSplits.render(targetSeconds, distanceKm);
