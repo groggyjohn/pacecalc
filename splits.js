@@ -75,7 +75,7 @@ const RaceSplits = (function () {
   /** Mounts a splits table (heading, km/mile chips, table) inside `container`. */
   function mount(container, config) {
     container.innerHTML =
-      '<div class="lbl">Race splits</div>' +
+      '<hr /> <div class="lbl">Race splits</div>' +
       '<div class="chips">' +
         '<button data-unit="km">Per km</button>' +
         '<button data-unit="mile">Per mile</button>' +
@@ -122,7 +122,7 @@ const RaceSplits = (function () {
         return '<tr' + (isMilestone ? ' class="milestone"' : '') + '>' +
           '<td>' + row.label + '</td>' +
           '<td>' + formatSplit(row.splitSeconds) + '</td>' +
-          '<td>' + config.formatDuration(row.elapsedSeconds) + '</td>' +
+          '<td>' + formatSplit(row.elapsedSeconds) + '</td>' +
         '</tr>';
       }).join('');
     }
